@@ -354,6 +354,17 @@ main{flex:1;padding:0 16px 32px;display:flex;flex-direction:column;gap:16px}
   border:1px solid var(--note-border);border-radius:6px;
 }
 #noteText{white-space:pre-line;word-break:keep-all;overflow-wrap:anywhere}
+.note__body{flex:1;min-width:0;display:grid;gap:8px}
+.note__staff{white-space:pre-line;word-break:keep-all;overflow-wrap:anywhere;font-size:12px;opacity:.78;
+  padding-top:8px;border-top:1px dashed var(--note-border)}
+.note__staff::before{content:"메모 · ";font-weight:800}
+.note__copy{flex:none;align-self:flex-start;width:28px;height:28px;margin:-4px -4px 0 0;display:grid;place-items:center;
+  border:1px solid var(--note-border);border-radius:8px;background:transparent;color:var(--note-fg);cursor:pointer;
+  transition:background .12s ease,transform .08s ease}
+.note__copy:hover{background:var(--note-border)}
+.note__copy:active{transform:scale(.94)}
+.note__copy:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.note__copy[hidden]{display:none}
 
 .warn{
   margin-bottom:16px;background:var(--danger-soft);border:1px solid var(--danger-border);
@@ -684,7 +695,13 @@ header.is-scrolled{background:rgba(255,255,255,.28);
         <div class="seg" id="typeBox" hidden></div>
         <div class="note" id="noteBox" hidden>
           <span class="tag">참고</span>
-          <span id="noteText"></span>
+          <div class="note__body">
+            <span id="noteText"></span>
+            <span class="note__staff" id="noteStaff" hidden></span>
+          </div>
+          <button type="button" class="note__copy" id="noteCopy" aria-label="참고 안내 문구 복사" title="안내 문구 복사">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V6.5A2.5 2.5 0 0 1 7.5 4H15"/></svg>
+          </button>
         </div>
       </section>
 
@@ -752,8 +769,10 @@ header.is-scrolled{background:rgba(255,255,255,.28);
      free:true  무료 서비스. 계좌 없이 "무료 이용 가능" 문구가 나갑니다
      onsite:true, hidePrice:true  현장결제. 금액·계좌 없이 "현장에서 결제 가능" 문구가 나갑니다
      bank/account/holder  이 서비스만 다른 계좌를 쓸 때
-     note       담당자 확인용 메모. 화면 참고칸에만 뜨고 문자에는 안 들어갑니다
-                (줄바꿈은 \n)
+     note       고객에게 그대로 보낼 안내 문구. 참고칸에 뜨고 옆 복사 버튼으로 복사됩니다
+                (결과 문자에는 안 들어갑니다. 공통 안내와 한 문단으로 이어지므로
+                 자쿠지는 "~확인 부탁드리며"처럼 이어지는 말로 끝내도 됩니다. 줄바꿈은 \n)
+     staff      담당자만 볼 메모. 참고칸에 "메모"로 따로 뜨고 복사되지 않습니다
      contact    금액·계좌 없이 "이 번호로 연락 주시면 안내 드리겠습니다" 문구만 나갑니다
                 예) contact:"연락처"  (price·tiers는 함께 쓰지 않습니다)
      rooms      이용 가능한 호실만 있을 때. 버튼에 "호실 제한"이 표시됩니다
@@ -771,7 +790,8 @@ header.is-scrolled{background:rgba(255,255,255,.28);
                            → 인원 수 칸은 표의 최대 인원까지만 선택됩니다
 
    숙소 단위 옵션
-     note       모든 서비스 참고칸에 함께 뜨는 메모
+     note       모든 서비스 참고칸에 함께 뜨는 고객 안내 문구
+     staff      모든 서비스 참고칸에 함께 뜨는 담당자 메모(복사 제외)
      noteFirst:true  숙소 메모(note)를 서비스별 참고보다 먼저 표시
      transfer   계좌 이체 탭에서만 쓸 계좌. 예) transfer:{ bank:"신협", account:"...", holder:"..." }
                 (없으면 숙소 메인 계좌 사용)
@@ -796,7 +816,7 @@ const STAYS = [
     time:20000,
     labels:{ jacuzzi:"수영장", dog:"불멍" }, icons:{ jacuzzi:"pool", dog:"bonfire" } },
   { name:"파도하우스", bank:"샘플은행", account:"110-000-000002", holder:"가상호스트(주)",
-    jacuzzi:{ price:30000, note:"자쿠지 이용은 체크인 전까지 사전 신청해 주세요." },
+    jacuzzi:{ price:30000, staff:"체크인 전까지 사전 신청" },
     bbq:{ price:30000, note:"바베큐 이용은 하루 전까지 신청해 주세요." },
     person:{ price:30000, perNight:true },
     bedding:30000, dog:null, time:20000 },
@@ -812,14 +832,14 @@ const STAYS = [
   { name:"돌담스테이", bank:"샘플은행", account:"110-000-000004", holder:"가상호스트(주)",
     jacuzzi:30000, bbq:30000, person:{ price:30000, perNight:true }, bedding:30000,
     dog:{ price:30000, note:"반려견 동반은 사전에 말씀해 주세요." }, time:20000,
-    note:"부가서비스 요청은 운영팀 확인 후 확정됩니다.", noteFirst:true },
+    staff:"부가서비스 요청은 운영팀 확인 후 확정됩니다.", noteFirst:true },
   { name:"해변다락", bank:"가상은행", account:"110-000-000005", holder:"가상호스트(주)",
     jacuzzi:null,
     bbq:{ onsite:true, hidePrice:true, note:"바베큐 이용료는 현장에서 결제해 주세요." },
     person:0,
     bedding:20000, dog:null, time:20000 },
   { name:"별빛펜션", bank:"샘플은행", account:"110-000-000006", holder:"가상호스트(주)",
-    jacuzzi:{ rooms:["301호"], price:30000, note:"301호 객실만 이용 가능합니다." },
+    jacuzzi:{ rooms:["301호"], price:30000, note:"자쿠지는 301호 객실에만 있으며," },
     bbq:null,
     person:{ tiers:[ { label:"스탠다드", price:30000 }, { label:"스위트", price:50000 } ], perNight:true },
     bedding:30000,
@@ -879,7 +899,7 @@ const ICONS = {
 const TIME_TYPES = ["얼리 체크인", "레이트 체크아웃"];
 /* 서비스 전체 공통 참고사항 — 특정 숙소가 아니라 해당 서비스 자체의 특성. 숙소별 note와 함께 표시됩니다 */
 const GENERAL_NOTES = {
-  jacuzzi: "물 받는데 2시간 정도 소요됩니다. 사용량이 몰리면 수압이 약해질 수 있습니다."
+  jacuzzi: "물 받는 데 2시간 정도 소요됩니다. 사용량이 몰리면 수압이 약해질 수 있는 점 참고 부탁드립니다!"
 };
 const SERVICES = [
   { key:"jacuzzi", label:"자쿠지",     unit:"회", qtyLabel:"수량",      max:10 },
@@ -1094,7 +1114,7 @@ function setupStayCombo(inputEl, listEl, comboEl, onPick){
 const searchEl=$("search"), listEl=$("list"), comboEl=$("combo"), pickedEl=$("picked"), pickedName=$("pickedName"),
       resetBtn=$("reset"), svcEl=$("svc"), svcHint=$("svcHint"), peopleEl=$("people"),
       qtyEl=$("qty"), qtyLabelEl=$("qtyLabel"), outEl=$("out"), toastEl=$("toast"),
-      noteBoxEl=$("noteBox"), noteTextEl=$("noteText"), tierBoxEl=$("tierBox"), typeBoxEl=$("typeBox"),
+      noteBoxEl=$("noteBox"), noteTextEl=$("noteText"), noteStaffEl=$("noteStaff"), noteCopyEl=$("noteCopy"), tierBoxEl=$("tierBox"), typeBoxEl=$("typeBox"),
       nightsBoxEl=$("nightsBox"), nightsEl=$("nights");
 
 let stay=null, svcKey=null, qty=1, qtyMin=1, nights=1, tierIdx=0, typeIdx=0;
@@ -1139,6 +1159,7 @@ function acctOf(stay, key){
     account: o.account || stay.account || "",
     holder:  o.holder  || stay.holder  || "",
     note:    o.note    || "",
+    staff:   o.staff   || "",
     tail:    o.tail    || "",
     contact: (typeof o.contact==="string") ? o.contact.trim() : ""
   };
@@ -1301,18 +1322,32 @@ function formatNote(text){
   // 마침표 뒤 문장을 다음 줄로 분리 (단, "1." "2." 같은 목록 번호는 제외)
   return text.replace(/\.\s*(?=\S)/g, (m, i, str) => /\d/.test(str[i-1] || "") ? m : ".\n");
 }
+let noteCopyText = "", noteJoined = false;
 function syncNote(){
-  let note = "";
+  let note = "", staff = ""; noteJoined = false;
   if(stay && svcKey){
     const tiers = tiersOf(stay, svcKey);
     const t = tiers && tiers[tierIdx];
-    const specific = (t && t.note) ? t.note : acctOf(stay, svcKey).note;
-    const general = (labelOf(stay, svcKey) === "수영장") ? "" : (GENERAL_NOTES[svcKey] || "");
-    note = (stay.noteFirst ? [stay.note, specific, general] : [specific, stay.note, general]).filter(Boolean).join("\n");
+    const src = (t && (t.note || t.staff)) ? t : acctOf(stay, svcKey);
+    // 공통 안내는 이름이 바뀌지 않은 원래 서비스(예: 자쿠지)일 때만. 수영장·불멍 등으로 바뀐 칸에는 붙지 않음
+    const general = (labelOf(stay, svcKey) === meta().label) ? (GENERAL_NOTES[svcKey] || "") : "";
+    // 고객 안내 문구는 한 문단으로 이어 붙여 그대로 복사해 보낼 수 있게 함 ("~확인 부탁드리며 물 받는데…")
+    // 앞 문구가 "~며"나 문장부호로 끝나면 한 문장으로 잇고, 메모형(마침표 없음)이면 줄을 바꿔 붙임
+    note = (stay.noteFirst ? [stay.note, src.note, general] : [src.note, stay.note, general]).filter(Boolean)
+      .reduce((acc, part) => !acc ? part : acc + (/(며,?|[.!?])$/.test(acc.trim()) ? " " : "\n") + part, "");
+    staff = [stay.staff, src.staff].filter(Boolean).join("\n");
+    noteJoined = !!general;
   }
-  noteBoxEl.hidden = !note;
-  noteTextEl.textContent = note ? formatNote(note) : "";
+  noteCopyText = note;
+  noteBoxEl.hidden = !(note || staff);
+  noteTextEl.hidden = !note;
+  // 공통 안내가 붙는 칸(자쿠지)은 한 문단 안내문이라 문장마다 줄을 나누지 않음
+  noteTextEl.textContent = !note ? "" : (noteJoined ? note : formatNote(note));
+  noteStaffEl.hidden = !staff;
+  noteStaffEl.textContent = staff ? formatNote(staff) : "";
+  noteCopyEl.hidden = !note; // 담당자 메모만 있으면 복사 버튼 숨김
 }
+noteCopyEl.addEventListener("click", ()=>{ if(noteCopyText) copy(noteCopyText); });
 function maxQty(){
   const hc = (stay && svcKey) ? headcountOf(stay, svcKey) : null;
   return (hc && hc.prices) ? Math.max(...Object.keys(hc.prices).map(Number)) : meta().max;
