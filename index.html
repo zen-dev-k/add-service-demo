@@ -1459,7 +1459,7 @@ function render(){
 }
 
 /* ---------- 복사 · 토스트 ---------- */
-function copy(text){
+function copy(text, onOk){
   const fallback = ()=>{
     const t=document.createElement("textarea");
     t.value=text; t.style.position="fixed"; t.style.opacity="0";
@@ -1468,9 +1468,10 @@ function copy(text){
     try{ ok = document.execCommand("copy"); }catch(_){}
     toast(ok ? "복사했습니다" : "복사 실패. 문구를 직접 선택해 복사하세요");
     document.body.removeChild(t);
+    if(ok && onOk) onOk();
   };
   if(navigator.clipboard && window.isSecureContext)
-    navigator.clipboard.writeText(text).then(()=>toast("복사했습니다")).catch(fallback);
+    navigator.clipboard.writeText(text).then(()=>{ toast("복사했습니다"); if(onOk) onOk(); }, fallback);
   else fallback();
 }
 let tt;
@@ -1572,9 +1573,12 @@ function runTransferCopy(){
   if(missing.length){ toast(`${missing.join(" · ")} 미등록`); return; }
   const room = roomInputEl.value.trim();
   const amountDigits = amountInputEl.value.replace(/[^\d]/g,"");
-  copy(buildTransferMessage(transferStay, room, amountDigits));
-  roomInputEl.value = "";
-  amountInputEl.value = "";
+  // 복사에 성공했을 때만 비우고, 미리보기도 함께 맞춘다 — 실패하면 미리보기에서 직접 복사할 수 있게 둔다
+  copy(buildTransferMessage(transferStay, room, amountDigits), ()=>{
+    roomInputEl.value = "";
+    amountInputEl.value = "";
+    renderTransferPreview();
+  });
 }
 transferGenBtn.addEventListener("click", runTransferCopy);
 
